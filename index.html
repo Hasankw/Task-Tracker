@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Task Tracker Hasan</title>
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#202d2a;background:#f1f5f2;font-synthesis:none;--ink:#202d2a;--green:#165845;--line:#dce5de;--muted:#536960}*{box-sizing:border-box}body{margin:0}header{background:#113d32;color:white}header div,main{max-width:1360px;margin:auto;padding:0 32px}header div{height:64px;display:flex;align-items:center;gap:13px;font-weight:750}.mark{background:#ceefd7;color:#143d31;border-radius:10px;padding:6px 10px}main{padding-top:36px;padding-bottom:44px}.heading,.toolbar,.actions,.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.06em;margin:0}h2{margin:0;font-size:1.25rem}p{margin:8px 0;color:var(--muted)}button,input,select,textarea{font:inherit;border:1px solid #b9cbc0;border-radius:9px;background:white;color:var(--ink);padding:9px 11px}button{cursor:pointer;font-weight:650}button:hover{background:#eaf4ed}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #68aa90;outline-offset:2px}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover{background:#104435}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}.stat,.board{background:white;border:1px solid var(--line);border-radius:16px}.stat{padding:19px 22px}.stat span{color:var(--muted);font-weight:650}.stat strong{display:block;font-size:clamp(1.45rem,3vw,2.35rem);letter-spacing:-.04em;margin-top:5px}.stat:last-child{background:#e3f3e8}.toolbar{padding:17px 19px}.scroll{overflow:auto}table{width:100%;min-width:900px;border-collapse:collapse;font-size:.875rem;text-align:left}th,td{padding:12px 14px;border-top:1px solid var(--line)}th{background:#f5f8f6;color:#4d655a;white-space:nowrap}td:first-child{min-width:190px;font-weight:650}.row-actions{display:flex;gap:6px}.row-actions button{white-space:nowrap;padding:5px 8px;font-size:.875rem}.task-details summary{cursor:pointer}.task-details ul{padding-left:18px;font-weight:400;line-height:1.5}.placeholder{font-weight:500;color:var(--muted)}.chip{display:inline-block;background:#edf3ee;border-radius:20px;padding:3px 8px}.chip[data-priority=High]{background:#ffe8dc;color:#873c21}.hint{font-size:.875rem;padding:0 18px 13px}.foot{margin-top:15px}.toolbar label{display:flex;gap:7px;align-items:center;color:var(--muted)}dialog{color:var(--ink);width:min(540px,94vw);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 20px 80px #132a2350}dialog::backdrop{background:#102b2266}.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}.fields label{display:grid;gap:5px;font-size:.875rem;font-weight:650}.fields input,.fields select,.fields textarea{width:100%;min-width:0}.wide{grid-column:1/-1}.danger{color:#a2382d}.empty{text-align:center;padding:35px}.muted{color:var(--muted)}[hidden]{display:none!important}@media(max-width:640px){header div,main{padding-left:15px;padding-right:15px}.stats{gap:6px}.stat{padding:10px}.stat span{font-size:.875rem}.toolbar{padding:12px}.toolbar .actions{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header><div><span class="mark" aria-hidden="true">H</span> Task Tracker Hasan</div></header>
+<main>
+<div class="heading"><div><h1 id="heading">Work log</h1><p id="subtitle">Track client work, time and billable amounts.</p></div><div class="actions" id="owner-actions"><button id="share">Share month</button><button id="add" class="primary">+ Add task</button></div></div>
+<section class="stats" aria-label="Totals for the selected month">
+<div class="stat"><span>Tasks</span><strong id="count"></strong></div><div class="stat"><span>Total hours</span><strong id="hours"></strong></div><div class="stat"><span>Billable total</span><strong id="amount"></strong></div></section>
+<section class="board"><div class="toolbar"><h2>Tasks</h2><div class="actions">
+<label id="month-control">Month <input type="month" id="month" aria-label="Work month" value="2026-11" required></label>
+<label>Sort by <select id="sort"><option value="recent">Work date · newest</option><option value="oldest">Work date · oldest</option><option value="client">Client A–Z</option><option value="title">Task name A–Z</option><option value="due">Due date</option><option value="priority">Priority</option><option value="hours">Hours · highest</option><option value="amount">Amount · highest</option></select></label></div></div>
+<p id="estimates" class="hint" hidden>~ marks an estimated time entry. Open the task to confirm its hours.</p>
+<div class="scroll" tabindex="0" aria-label="Task table"><table><thead><tr id="columns"></tr></thead><tbody id="rows"></tbody></table></div></section>
+<div class="actions foot" id="owner-footer"><p>Changes are saved in this browser.</p><div class="actions"><button id="export">Export backup</button><button id="import">Import tasks</button><input type="file" id="file" accept=".json,application/json" hidden></div></div>
+<p id="status" role="status"></p>
+</main>
+<dialog id="editor"><form id="form">
+<div class="dialog-head"><h2 id="editor-title">Add task</h2><button type="button" id="close" aria-label="Close">✕</button></div>
+<div class="fields">
+<label class="wide">Task name <input name="title" placeholder="Enter task name" maxlength="160"></label>
+<label class="wide">Task points <textarea name="points" rows="4" maxlength="2000" placeholder="One point per line"></textarea></label>
+<label>Client <input name="client" required maxlength="100" placeholder="Client name"></label>
+<label>Assigned to <input name="assignee" maxlength="100" placeholder="Assignee"></label>
+<label>Work / start date <input name="date" type="date" required></label>
+<label>Due date <input name="due" type="date"></label>
+<label>Priority <select name="priority"><option value="">Set priority</option><option>Low</option><option>Normal</option><option>High</option></select></label>
+<label>Hourly rate (₹) <input name="rate" type="number" min="0" max="1000000" step=".01" required></label>
+<label>Hours worked <input name="hours" type="number" min="0" max="10000" step=".01" required></label>
+<label>Time entry <select name="estimate"><option value="false">Confirmed</option><option value="true">Estimated</option></select></label>
+</div><div class="actions"><button type="button" id="remove" class="danger">Delete task</button><button class="primary" type="submit">Save task</button></div>
+</form></dialog>
+<dialog id="sharing"><div class="dialog-head"><h2>Share monthly view</h2><button id="close-share" aria-label="Close">✕</button></div><p>Anyone with the link can see this month’s tasks and amounts as they appear now.</p><input id="share-url" class="wide" style="width:100%;margin:12px 0" aria-label="Public snapshot link" readonly><button id="copy" class="primary">Copy link</button><p id="copy-status" role="status"></p></dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const key = 'hasan-task-tracker-v1';
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+const priorityRank = {High:3,Normal:2,Low:1,'':0};
+const money = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2,minimumFractionDigits:0});
+const hoursFormat = new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+const dateFormat = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'UTC'});
+const monthFormat = new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric',timeZone:'UTC'});
+const textField = (value, limit) => typeof value === 'string' ? value.slice(0,limit) : '';
+const safeNumber = (value,max) => Number.isFinite(value) && value >= 0 ? Math.min(value,max) : 0;
+const running = task => task.startedAt && !shared;
+const elapsed = task => running(task) ? Math.max(0,Date.now()-task.startedAt)/3600000 : 0;
+const worked = task => task.hours + elapsed(task);
+const amount = task => Math.round(worked(task)*task.rate*100)/100;
+const shared = location.hash.startsWith('#view=');
+let records = [], selectedMonth = '2026-11', editing = null, invalidShare = false;
+const form = $('form');
+
+function normalize(task) {
+  if (!task || !datePattern.test(task.date) || typeof task.client !== 'string' || !task.client.trim()) throw Error('Invalid task data');
+  return {id:textField(task.id,100)||crypto.randomUUID(),title:textField(task.title,160),points:textField(task.points,2000),client:textField(task.client,100),assignee:textField(task.assignee,100),
+    date:task.date,due:datePattern.test(task.due)?task.due:'',priority:Object.hasOwn(priorityRank,task.priority)?task.priority:'',
+    rate:safeNumber(task.rate,1000000),hours:safeNumber(task.hours,10000),estimate:task.estimate===true,
+    startedAt:safeNumber(task.startedAt,Date.now())||null};
+}
+
+try {
+  if (shared) {
+    const encoded = location.hash.slice(6).replace(/-/g,'+').replace(/_/g,'/');
+    const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    if (data.version !== 1 || !monthPattern.test(data.month)) throw Error('Invalid snapshot');
+    selectedMonth = data.month;
+    records = data.tasks.map(normalize).filter(task => task.date.startsWith(selectedMonth));
+  } else {
+    records = JSON.parse(localStorage.getItem(key)||'[]').map(normalize);
+    const lastMonth = localStorage.getItem(key+'-month');
+    if (monthPattern.test(lastMonth)) selectedMonth = lastMonth;
+  }
+} catch {
+  invalidShare = shared;
+  $('status').textContent = shared ? 'This monthly link is incomplete or invalid.' : 'Saved tasks could not be loaded.';
+}
+$('month').value = selectedMonth;
+if (shared) {
+  for (const id of ['owner-actions','owner-footer','month-control']) $(id).hidden = true;
+  $('heading').textContent = invalidShare ? 'Monthly work log' : monthFormat.format(new Date(selectedMonth+'-01T00:00:00Z'));
+  $('subtitle').textContent = 'Read-only monthly work log';
+}
+const headers = ['Task name','Client','Assigned to','Work / start','Due date','Priority','Hours','Rate / hour','Amount'];
+if (!shared) headers.push('Actions');
+for (const label of headers) {
+  const th = document.createElement('th');
+  th.scope = 'col';
+  th.textContent = label;
+  $('columns').append(th);
+}
+
+function persist(next) {
+  try { localStorage.setItem(key,JSON.stringify(next)); }
+  catch { $('status').textContent = 'Could not save changes in this browser.'; return false; }
+  records = next;
+  render();
+  return true;
+}
+
+function monthTasks() {
+  return records.filter(task => task.date.startsWith(selectedMonth+'-'));
+}
+
+const sorts = {
+  recent:(a,b)=>b.date.localeCompare(a.date), oldest:(a,b)=>a.date.localeCompare(b.date),
+  client:(a,b)=>a.client.localeCompare(b.client), title:(a,b)=>a.title.localeCompare(b.title),
+  due:(a,b)=>(a.due||'9999').localeCompare(b.due||'9999'),
+  priority:(a,b)=>priorityRank[b.priority]-priorityRank[a.priority],
+  hours:(a,b)=>worked(b)-worked(a), amount:(a,b)=>amount(b)-amount(a)
+};
+
+function render() {
+  const expanded = new Set([...$('rows').querySelectorAll('details[open]')].map(item=>item.dataset.id));
+  const tasks = monthTasks().sort(sorts[$('sort').value]);
+  $('count').textContent = tasks.length;
+  const approximate = tasks.some(task=>task.estimate);
+  $('estimates').hidden = !approximate;
+  const prefix = approximate ? '~ ' : '';
+  $('estimates').textContent = shared ? '~ marks estimated time and billing.' : '~ marks estimated time and billing. Open a task to confirm its hours.';
+  $('hours').textContent = prefix+hoursFormat.format(tasks.reduce((sum,task)=>sum+worked(task),0));
+  $('amount').textContent = prefix+money.format(tasks.reduce((sum,task)=>sum+amount(task),0));
+  const rows = document.createDocumentFragment();
+  if (!tasks.length) {
+    const row = rows.appendChild(document.createElement('tr'));
+    const cell = row.insertCell();
+    cell.colSpan = headers.length;
+    cell.className = 'empty muted';
+    cell.textContent = 'No tasks for this month.';
+  }
+  for (const task of tasks) {
+    const row = rows.appendChild(document.createElement('tr'));
+    const values = [task.title||(shared?'Untitled task':'Enter task name'),task.client,task.assignee||'—',formatDate(task.date),formatDate(task.due),task.priority||'—',(task.estimate?'~ ':'')+hoursFormat.format(worked(task)),money.format(task.rate),money.format(amount(task))];
+    values.forEach((value,index)=>{
+      const cell = row.insertCell();
+      const label = document.createElement('span');
+      label.textContent = value;
+      if (index === 0 && !task.title) label.className = 'placeholder';
+      if (index === 5 && task.priority) { label.className='chip'; label.dataset.priority=task.priority; }
+      if (index === 0 && task.points.trim()) {
+        const details = document.createElement('details');
+        details.className = 'task-details';
+        details.dataset.id = task.id;
+        details.open = expanded.has(task.id);
+        const summary = document.createElement('summary');
+        summary.append(label);
+        const list = document.createElement('ul');
+        for (const point of task.points.split('\n').map(line=>line.trim()).filter(Boolean)) {
+          const item = document.createElement('li');
+          item.textContent = point;
+          list.append(item);
+        }
+        details.append(summary,list);
+        cell.append(details);
+      } else cell.append(label);
+    });
+    if (!shared) {
+      const actions = document.createElement('div');
+      actions.className = 'row-actions';
+      actions.append(action('Edit','edit',task),action(running(task)?'Stop timer':'Start timer','timer',task));
+      row.insertCell().append(actions);
+    }
+  }
+  $('rows').replaceChildren(rows);
+}
+
+function formatDate(value) {
+  const date = new Date(value+'T00:00:00Z');
+  return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date);
+}
+
+function action(label, type, task) {
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.dataset.action = type;
+  button.dataset.id = task.id;
+  button.setAttribute('aria-label',label+' for '+(task.title||task.client)+' on '+formatDate(task.date));
+  return button;
+}
+
+function openEditor(task) {
+  editing = task?.id ?? null;
+  const defaults = {title:'',points:'',client:'',assignee:'Hasan',date:selectedMonth+'-01',due:'',priority:'',rate:500,hours:0,estimate:false};
+  const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  if (today.startsWith(selectedMonth)) defaults.date = today;
+  defaults.due = defaults.date;
+  const values = task || defaults;
+  for (const field of Object.keys(defaults)) form.elements.namedItem(field).value = field==='hours' ? values[field].toFixed(2) : values[field];
+  $('editor-title').textContent = task ? 'Edit task' : 'Add task';
+  $('remove').hidden = !task;
+  $('editor').showModal();
+}
+
+$('month').addEventListener('change',event=>{
+  if (!monthPattern.test(event.target.value)) { event.target.value=selectedMonth; return; }
+  selectedMonth = event.target.value;
+  try { localStorage.setItem(key+'-month',selectedMonth); } catch {}
+  render();
+});
+$('sort').addEventListener('change',render);
+$('add').onclick = () => openEditor();
+$('close').onclick = () => $('editor').close();
+$('remove').onclick = () => {
+  if (confirm('Delete this task and its logged time?') && persist(records.filter(task=>task.id!==editing))) $('editor').close();
+};
+
+form.onsubmit = event => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(form));
+  const old = records.find(task=>task.id===editing);
+  const client = form.elements.namedItem('client');
+  if (!fields.client.trim()) { client.setCustomValidity('Enter a client name.'); client.reportValidity(); return; }
+  const task = normalize({...fields,id:editing||crypto.randomUUID(),title:fields.title.trim(),client:fields.client.trim(),
+    rate:Number(fields.rate),hours:Number(fields.hours)===Number(old?.hours.toFixed(2))?old.hours:Number(fields.hours),
+    estimate:fields.estimate==='true',startedAt:old?.startedAt});
+  if (persist(old?records.map(row=>row.id===editing?task:row):[...records,task])) {
+    $('editor').close();
+    if (!task.date.startsWith(selectedMonth+'-')) {
+      $('month').value=task.date.slice(0,7);
+      $('month').dispatchEvent(new Event('change'));
+    }
+  }
+};
+form.elements.namedItem('client').oninput = event => event.target.setCustomValidity('');
+
+$('rows').addEventListener('click',event=>{
+  const button = event.target.closest('button[data-action]');
+  if (!button || shared) return;
+  const task = records.find(row=>row.id===button.dataset.id);
+  if (!task) return;
+  if (button.dataset.action==='edit') { openEditor(task); return; }
+  const active = records.find(running);
+  if (active && active.id!==task.id) {
+    $('status').textContent = 'Stop the running timer for '+(active.title||active.client)+' before starting another.';
+    return;
+  }
+  $('status').textContent = running(task) ? 'Time saved.' : 'Timer started.';
+  persist(records.map(row=>row.id===task.id?{...row,hours:worked(row),startedAt:running(row)?null:Date.now()}:row));
+});
+
+$('share').onclick = () => {
+  const tasks = monthTasks().map(task=>({...task,hours:worked(task),startedAt:null}));
+  const data = new TextEncoder().encode(JSON.stringify({version:1,month:selectedMonth,tasks}));
+  const encoded = btoa(Array.from(data,byte=>String.fromCharCode(byte)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const url = new URL(location.href);
+  url.hash = 'view='+encoded;
+  $('share-url').value = url.href;
+  $('copy-status').textContent = location.protocol==='file:' ? 'Open the deployed app to create a link others can visit.' : '';
+  $('sharing').showModal();
+};
+$('close-share').onclick = () => $('sharing').close();
+$('copy').onclick = async () => {
+  const input = $('share-url');
+  input.select();
+  try { await navigator.clipboard.writeText(input.value); $('copy-status').textContent='Link copied.'; }
+  catch { $('copy-status').textContent='Copy the selected link.'; }
+};
+
+$('export').onclick = () => {
+  const data = records.map(task=>({...task,hours:worked(task),startedAt:null}));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({version:1,tasks:data},null,2)],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.href=url; link.download='hasan-tasks-backup.json'; link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('import').onclick = () => $('file').click();
+$('file').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.version!==1 || !Array.isArray(data.tasks)) throw Error('Invalid import');
+    const merged = new Map(records.map(task=>[task.id,task]));
+    for (const row of data.tasks.map(normalize)) if (!merged.has(row.id)) merged.set(row.id,{...row,startedAt:null});
+    const added = merged.size-records.length;
+    if (persist([...merged.values()])) $('status').textContent = added+' task'+(added===1?'':'s')+' imported.';
+  } catch { $('status').textContent = 'This file could not be imported. Select a Task Tracker Hasan backup.'; }
+  event.target.value='';
+};
+if (!shared) {
+  addEventListener('storage', event => {
+    if (event.key!==key) return;
+    try { records=JSON.parse(event.newValue||'[]').map(normalize); render(); } catch {}
+  });
+  setInterval(()=>{
+    if (!document.activeElement?.closest('#rows') && monthTasks().some(running)) render();
+  },5000);
+}
+render();
+</script>
+</body></html>
